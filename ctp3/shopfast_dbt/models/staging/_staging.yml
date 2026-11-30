@@ -1,0 +1,154 @@
+﻿version: 2
+
+# CTP 3 - Exercise 1: document and govern the staging models.
+# For each model: description, meta (owner, steward, domain, tier); for each column: description,
+# and for personal data: tags: ['pii'] + meta: {classification: confidential|restricted}.
+
+models:
+  - name: stg_customers
+    description: "One row per customer account, cleaned from raw.customers (exact duplicate rows removed, ISO country codes, ISO dates)."
+    meta:
+      owner: "Sara Martin (Head of Sales)"
+      steward: "Karim Benali (Analytics Engineer)"
+      domain: customer
+      tier: gold
+    columns:
+      - name: customer_id
+        description: "Technical identifier of the customer account. One person may have several accounts (see duplicates)."
+        data_tests: [unique, not_null]
+      - name: email
+        description: "Login email, trimmed and lower-cased."
+        tags: ['pii']
+        meta: {classification: confidential}
+      - name: first_name
+        description: "Customer first name, formatted with an initial capital letter."
+        tags: ['pii']
+        meta: {classification: confidential}
+      - name: last_name
+        description: "Customer last name, formatted with an initial capital letter."
+        tags: ['pii']
+        meta: {classification: confidential}
+      - name: phone
+        description: "Customer phone number as supplied by the source system."
+        tags: ['pii']
+        meta: {classification: confidential}
+      - name: birth_date
+        description: "Customer date of birth, normalized to an ISO date."
+        tags: ['pii']
+        meta: {classification: restricted}
+      - name: city
+        description: "Customer city of residence as supplied by the source system."
+        tags: ['pii']
+        meta: {classification: confidential}
+      - name: country_code
+        description: "ISO 3166-1 alpha-2 country code for the customer's country."
+        data_tests:
+          - accepted_values:
+              values: ['FR', 'DE', 'ES', 'BE']
+      - name: signup_date
+        description: "Date on which the customer account was created."
+      - name: has_marketing_consent
+        description: "Whether the customer has opted in to marketing communications."
+      - name: loyalty_tier
+        description: "Customer loyalty tier."
+        data_tests:
+          - accepted_values:
+              values: ['bronze', 'silver', 'gold', 'platinum']
+
+  - name: stg_orders
+    description: "One row per ShopFast order, with its customer, status, sales channel and gross amount."
+    meta:
+      owner: "Sara Martin (Head of Sales)"
+      steward: "Karim Benali (Analytics Engineer)"
+      domain: sales
+      tier: gold
+    columns:
+      - name: order_id
+        description: "Unique identifier of the order."
+        data_tests: [unique, not_null]
+      - name: customer_id
+        description: "Technical identifier of the customer account that placed the order."
+      - name: order_date
+        description: "Date on which the order was placed."
+      - name: status
+        description: "Current normalized fulfillment status of the order."
+        data_tests:
+          - accepted_values:
+              values: ['pending', 'shipped', 'delivered', 'cancelled', 'returned']
+      - name: channel
+        description: "Sales channel through which the order was placed."
+      - name: shipping_country
+        description: "Country to which the order was shipped."
+      - name: total_amount_eur
+        description: "Gross order amount in euros, including VAT and shipping fees."
+
+  - name: stg_order_items
+    description: "One row per product line of an order."
+    meta:
+      owner: "Sara Martin (Head of Sales)"
+      steward: "Karim Benali (Analytics Engineer)"
+      domain: sales
+      tier: gold
+    columns:
+      - name: order_item_id
+        description: "Unique identifier of the order line."
+      - name: order_id
+        description: "Identifier of the order containing this line."
+      - name: product_id
+        description: "Identifier of the purchased product."
+      - name: quantity
+        description: "Number of units purchased on this order line."
+      - name: unit_price_eur
+        description: "Unit price of the product in euros."
+  - name: stg_payments
+    description: "One row per payment event from the payment provider (captured or refunded)."
+    meta:
+      owner: "Paul Girard (Head of Finance)"
+      steward: "Karim Benali (Analytics Engineer)"
+      domain: finance
+      tier: gold
+    columns:
+      - name: payment_id
+        description: "Unique identifier of the payment event."
+        data_tests: [unique, not_null]
+      - name: order_id
+        description: "Identifier of the order associated with the payment."
+      - name: payment_date
+        description: "Date on which the payment event occurred."
+      - name: method
+        description: "Payment method used by the customer."
+      - name: amount
+        description: "Payment amount in euros, not cents. Values are stored with two decimal places."
+      - name: currency
+        description: "ISO 4217 currency code of the payment amount."
+      - name: card_last4
+        description: "Last four digits of the card used for the payment."
+        tags: ['pii']
+        meta: {classification: restricted}
+      - name: payment_status
+        description: "Normalized payment outcome: captured or refunded."
+        data_tests:
+          - accepted_values:
+              values: ['captured', 'refunded']
+  - name: stg_products
+    description: "Product catalogue with list prices."
+    meta:
+      owner: "Sara Martin (Head of Sales)"
+      steward: "Karim Benali (Analytics Engineer)"
+      domain: sales
+      tier: gold
+    columns:
+      - name: product_id
+        description: "Unique identifier of the product."
+      - name: sku
+        description: "Supplier-facing stock keeping unit."
+      - name: product_name
+        description: "Commercial name of the product."
+      - name: category
+        description: "Normalized product category."
+      - name: list_price_eur
+        description: "Product list price in euros."
+      - name: supplier
+        description: "Name of the product supplier."
+      - name: is_active
+        description: "Whether the product is currently available for sale."
